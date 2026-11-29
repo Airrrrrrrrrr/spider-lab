@@ -59,10 +59,10 @@ flowchart TD
 ## 三、 16 周可持续实战路线清单
 
 ### 第一阶段（W1–W3）：破冰唤醒与工程底座重塑
-- [ ] **W1（进行中 · Day 1 & Day 2 已打卡 ✅）：双轨环境隔离与跨语言微服务脚手架**
-  - *Day 1（已完成）*：完成 `uv` 双轨隔离验证、迁移仓库至 `D:\spider`，吃透 `Pydantic v2` 与 `@dataclass` 选型（见 `docs/notes/w01_pydantic_and_dataclass.md`）。
-  - *Day 2（已完成）*：吃透现代异步并发（`async with` / `TaskGroup` / `Semaphore`）与 `curl_cffi` 指纹封装（见 `docs/notes/w01_day2_async.md`），完成 `Scrape/spa6` 迁移契约侦察（见 `docs/tasks/w01_day2_plan.md`）。
-  - *周末实战（3~4h）*：将旧仓库 `Scrape/spa6`（Webpack）迁移至 `sign_service/providers/spa6_webpack.js`，打通「Fastify 签名 -> `curl_cffi` 并发抓取 -> `CrawlRecord` 清洗去重落盘 JSONL」端到端闭环，并用独立小实验热身 `sandbox/env_proxy.js`。
+- [x] **W1（已完成 ✅ · 2026-11-29）：双轨环境隔离与跨语言微服务脚手架**
+  - *Day 1（已完成 ✅）*：完成 `uv` 双轨隔离验证、迁移仓库，吃透 `Pydantic v2` 与 `@dataclass` 选型（见 `docs/notes/w01_pydantic_and_dataclass.md`）。
+  - *Day 2（已完成 ✅）*：吃透现代异步并发（`async with` / `TaskGroup` / `Semaphore`）与 `curl_cffi` 指纹封装（见 `docs/notes/w01_day2_async.md`），完成 `Scrape/spa6` 迁移契约侦察（见 `docs/tasks/w01_day2_plan.md`）及 `sandbox/env_proxy.js` 热身（见 `docs/notes/w01_env_proxy_warmup.md`）。
+  - *周末实战（已完成 ✅ · 2026-11-29）*：完成旧仓库 `Scrape/spa6` Webpack 按需裁剪接入 `sign_service/providers/spa6_webpack.js`（+ `spa6_webpack_bundle.js`），在 `src/spider_lab/cases/w01_spa6/run.py` 打通「Fastify 签名 -> `curl_cffi` 10 页并发抓取 -> `CrawlRecord` 清洗去重落盘 `movies.jsonl`（100 条）」闭环，并沉淀「三分钟唤醒卡片」（见 `src/spider_lab/cases/w01_spa6/README.md`）。
 - [ ] **W2：解构定制版 Scrapy 源码 + 原生异步中间件改造**
   - *平日微任务*：逐模块拆读公司定制版 Scrapy 基类、去重器与 Pipeline 源码，绘制内部数据流架构图。
   - *周末实战*：基于原生最新 Scrapy（启用 `AsyncioSelectorReactor`）编写集成 `curl_cffi` TLS 指纹伪造的 Downloader Middleware。

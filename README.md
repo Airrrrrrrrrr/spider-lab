@@ -41,7 +41,9 @@ spider/
 │   ├── core/sign_client.py      # 异步连接池签名客户端 (对接 Node Fastify 服务)
 │   ├── core/http_client.py      # 基于 curl_cffi 的 Chrome TLS/JA3 & HTTP/2 指纹请求封装
 │   ├── models/record.py         # Pydantic v2 强类型采集数据校验与幂等指纹模型
-│   └── cases/w01_rpc_benchmark/ # 第 1 周破冰联调与并发基准压测案例
+│   └── cases/
+│       ├── w01_rpc_benchmark/   # 第 1 周破冰联调与并发基准压测案例
+│       └── w01_spa6/            # 第 1 周周末实战：SPA6 异步并发抓取与 JSONL 落盘闭环
 ├── scripts/verify_isolation.py  # 双轨环境零污染自检脚本
 └── tests/                       # 自动化单元测试
 ```
@@ -64,7 +66,7 @@ uv run python -m spider_lab.cases.w01_rpc_benchmark.run_demo
 ### 2. 本周微任务拆解（每晚 30 分钟 + 周末半天）
 - [x] **Day 1 微任务（已完成 · 2026-11-26）**：完成双轨隔离验收与项目迁移至 `D:\spider`；走读 `record.py` / `sign_client.py`，吃透 `Pydantic v2` (`@field_validator` / `@computed_field`) 与 `@dataclass(slots=True, frozen=True)` 选型并沉淀至 `docs/notes/w01_pydantic_and_dataclass.md`。
 - [x] **Day 2 微任务（已完成 · 2026-11-27）**：走读 `sign_client.py` / `http_client.py` / `run_demo.py`，掌握 `async with` / `Semaphore` / `TaskGroup` / `curl_cffi` 并沉淀至 `docs/notes/w01_day2_async.md`；完成 `Scrape/spa6` 迁移前契约侦察（见 `docs/tasks/w01_day2_plan.md`）。
-- [ ] **周末半天实战（3~4h）**：
-  1. 将 `Scrape/spa6` Webpack 签名模块化接入 `sign_service/providers/spa6_webpack.js`，跑通「Fastify 签名 -> `curl_cffi` 异步并发抓取 -> `CrawlRecord` 清洗落盘 JSONL」全链路；
-  2. 用 30 分钟独立小脚本实测体验 `sign_service/sandbox/env_proxy.js` 的缺失属性监控与 `toString` 保护；
-  3. 参照 `docs/templates/recall_card.md` 补齐 `spa6`「三分钟唤醒卡片」，提交你的第一次重构 Git Commit！
+- [x] **周末半天实战（已完成 · 2026-11-29）**：
+  - [x] 将 `Scrape/spa6` Webpack 签名按需裁剪（4 个核心模块）并接入 `sign_service/providers/spa6_webpack.js`，跑通「Fastify 签名 -> `curl_cffi` 异步并发抓取 10 页 -> `CrawlRecord` 清洗去重落盘 `output/w01_spa6/movies.jsonl`（100 条）」全链路；
+  - [x] 用 30 分钟独立小脚本实测体验 `sign_service/sandbox/env_proxy.js` 的缺失属性监控与 `toString` 保护（6/6 通关，复盘见 `docs/notes/w01_env_proxy_warmup.md`）；
+  - [x] 参照 `docs/templates/recall_card.md` 补齐 `spa6`「三分钟唤醒卡片」（见 `src/spider_lab/cases/w01_spa6/README.md`）并提交 Git Commit！
