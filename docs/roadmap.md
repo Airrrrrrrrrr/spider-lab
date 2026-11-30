@@ -63,9 +63,9 @@ flowchart TD
   - *Day 1（已完成 ✅）*：完成 `uv` 双轨隔离验证、迁移仓库，吃透 `Pydantic v2` 与 `@dataclass` 选型（见 `docs/notes/w01_pydantic_and_dataclass.md`）。
   - *Day 2（已完成 ✅）*：吃透现代异步并发（`async with` / `TaskGroup` / `Semaphore`）与 `curl_cffi` 指纹封装（见 `docs/notes/w01_day2_async.md`），完成 `Scrape/spa6` 迁移契约侦察（见 `docs/tasks/w01_day2_plan.md`）及 `sandbox/env_proxy.js` 热身（见 `docs/notes/w01_env_proxy_warmup.md`）。
   - *周末实战（已完成 ✅ · 2026-11-29）*：完成旧仓库 `Scrape/spa6` Webpack 按需裁剪接入 `sign_service/providers/spa6_webpack.js`（+ `spa6_webpack_bundle.js`），在 `src/spider_lab/cases/w01_spa6/run.py` 打通「Fastify 签名 -> `curl_cffi` 10 页并发抓取 -> `CrawlRecord` 清洗去重落盘 `movies.jsonl`（100 条）」闭环，并沉淀「三分钟唤醒卡片」（见 `src/spider_lab/cases/w01_spa6/README.md`）。
-- [ ] **W2：解构定制版 Scrapy 源码 + 原生异步中间件改造**
-  - *平日微任务*：逐模块拆读公司定制版 Scrapy 基类、去重器与 Pipeline 源码，绘制内部数据流架构图。
-  - *周末实战*：基于原生最新 Scrapy（启用 `AsyncioSelectorReactor`）编写集成 `curl_cffi` TLS 指纹伪造的 Downloader Middleware。
+- [x] **W2（已完成 ✅ · 2026-11-30）：解构定制版 Scrapy 源码 + 原生异步中间件改造**
+  - *平日微任务（已完成 ✅）*：逐模块拆读定制版 Scrapy 基类（`yczcjk.py`）、双层去重器（`RFPDupeFilter` / `AttachFilter`）、管道（`MongoPipeline` / `MongoAttachPipe`）、代理与异常中间件、信号监控扩展及引擎异步调度主干，绘制全景 Mermaid 数据流架构图（见 `docs/notes/w02_scrapy_architecture.md`），并在隔离 `.venv` 完成 `uv add scrapy`（Scrapy 2.20.0）双轨零污染验收。
+  - *周末实战（已完成 ✅）*：在 `src/spider_lab/cases/w02_scrapy_curl_cffi/` 基于原生 Scrapy 2.20（`AsyncioSelectorReactor`）实现复用 `AsyncSession` 连接池的 `CurlCffiDownloaderMiddleware` 与 `CrawlRecordJsonlPipeline`，跑通 TLS/HTTP2 指纹对照实验（默认 HTTP/1.1 → Chrome H2 `JA4`/`Akamai`）与 SSR1 全量/增量采集落盘闭环，补齐离线单元测试（`tests/test_w02_curl_cffi_middleware.py`）与「三分钟唤醒卡片」。
 - [ ] **W3：标准化浏览器 Hook 武器库与 `env_proxy.js` 重构**
   - *平日微任务*：整理过无限 `debugger`、Cookie/Header/JSON Hook 标准油猴/Snippets 脚本。
   - *周末实战*：升级 `sign_service/sandbox/env_proxy.js`，实现支持原型链递归监控、属性噪音过滤与 `Function.prototype.toString` Symbol 保护的通用补环境底座。

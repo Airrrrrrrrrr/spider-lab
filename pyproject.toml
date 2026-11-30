@@ -10,6 +10,7 @@ dependencies = [
     "pydantic>=2.9.0",
     "loguru>=0.7.2",
     "parsel>=1.9.1",
+    "scrapy>=2.20.0",
 ]
 
 [dependency-groups]

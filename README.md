@@ -42,8 +42,9 @@ spider/
 │   ├── core/http_client.py      # 基于 curl_cffi 的 Chrome TLS/JA3 & HTTP/2 指纹请求封装
 │   ├── models/record.py         # Pydantic v2 强类型采集数据校验与幂等指纹模型
 │   └── cases/
-│       ├── w01_rpc_benchmark/   # 第 1 周破冰联调与并发基准压测案例
-│       └── w01_spa6/            # 第 1 周周末实战：SPA6 异步并发抓取与 JSONL 落盘闭环
+│       ├── w01_rpc_benchmark/      # 第 1 周破冰联调与并发基准压测案例
+│       ├── w01_spa6/               # 第 1 周周末实战：SPA6 异步并发抓取与 JSONL 落盘闭环
+│       └── w02_scrapy_curl_cffi/   # 第 2 周周末实战：原生 Scrapy 2.20 + curl_cffi 异步指纹中间件
 ├── scripts/verify_isolation.py  # 双轨环境零污染自检脚本
 └── tests/                       # 自动化单元测试
 ```
@@ -70,3 +71,22 @@ uv run python -m spider_lab.cases.w01_rpc_benchmark.run_demo
   - [x] 将 `Scrape/spa6` Webpack 签名按需裁剪（4 个核心模块）并接入 `sign_service/providers/spa6_webpack.js`，跑通「Fastify 签名 -> `curl_cffi` 异步并发抓取 10 页 -> `CrawlRecord` 清洗去重落盘 `output/w01_spa6/movies.jsonl`（100 条）」全链路；
   - [x] 用 30 分钟独立小脚本实测体验 `sign_service/sandbox/env_proxy.js` 的缺失属性监控与 `toString` 保护（6/6 通关，复盘见 `docs/notes/w01_env_proxy_warmup.md`）；
   - [x] 参照 `docs/templates/recall_card.md` 补齐 `spa6`「三分钟唤醒卡片」（见 `src/spider_lab/cases/w01_spa6/README.md`）并提交 Git Commit！
+
+---
+
+## 四、 第 2 周（W2）快速启动与打卡指南
+
+### 1. 一键运行 TLS 指纹对照 + SSR1 异步采集闭环
+```powershell
+# 运行完整闭环（默认 Twisted vs curl_cffi Chrome 指纹对照 + SSR1 前 3 页 30 条落盘）
+uv run python -m spider_lab.cases.w02_scrapy_curl_cffi.run
+
+# 仅跑指纹对照 / 仅跑 SSR1 增量（1 页）
+uv run python -m spider_lab.cases.w02_scrapy_curl_cffi.run --mode compare
+uv run python -m spider_lab.cases.w02_scrapy_curl_cffi.run --mode crawl --update
+```
+
+### 2. 本周任务打卡（已完成 ✅ · 2026-11-30）
+- [x] **Day 1 & Day 2（源码解构）**：只读拆解定制 Scrapy 基类（`yczcjk.py`）、双层去重器（`RFPDupeFilter` / `AttachFilter`）、管道（`MongoPipeline` / `MongoAttachPipe`）、代理/异常中间件与信号监控扩展，沉淀脱敏笔记与全景 Mermaid 数据流图至 `docs/notes/w02_scrapy_architecture.md`。
+- [x] **Day 3（引擎原理与环境隔离）**：走读 `engine.py` / `downloader/middleware.py` 洋葱模型与 `deferred_from_coro` 协程桥接机制，在隔离 `.venv` 完成 `uv add scrapy`（Scrapy 2.20.0）双轨零污染验收。
+- [x] **周末实战（Scrapy + `curl_cffi` 异步中间件）**：完成 `CurlCffiDownloaderMiddleware` 与 `CrawlRecordJsonlPipeline`，实测验证 Chrome TLS/HTTP2 指纹切换与 SSR1 30 条去重落盘，通过 `uv run pytest`（8/8）与 `uv run ruff check .`，并补齐「三分钟唤醒卡片」（见 `src/spider_lab/cases/w02_scrapy_curl_cffi/README.md`）。
