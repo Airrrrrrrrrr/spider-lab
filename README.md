@@ -35,8 +35,10 @@ spider/
 │   └── templates/recall_card.md # 「三分钟唤醒卡片」标准复盘模板
 ├── sign_service/                # Node.js + Fastify 常驻高性能签名微服务（彻底替代 execjs / 写临时文件）
 │   ├── server.js                # 统一签名网关 (/health, /providers, /sign/:provider)
-│   ├── sandbox/env_proxy.js     # 升级版 Proxy 补环境监控与 toString Symbol 保护底座
+│   ├── sandbox/env_proxy.js     # v2 补环境监控与零 Symbol 痕迹 toString 保护底座（附 12 项风控试炼场）
+│   ├── tests/env_proxy.test.js  # Node 内置 node:test 自动化对抗测试套件
 │   └── providers/               # 独立算法/补环境模块槽位（含 demo_hmac、spa6_webpack）
+├── tools/browser_hooks/         # W3 标准化浏览器逆向 Hook 武器库（Snippets / 油猴通用）
 ├── src/spider_lab/
 │   ├── core/sign_client.py      # 异步连接池签名客户端 (对接 Node Fastify 服务)
 │   ├── core/http_client.py      # 基于 curl_cffi 的 Chrome TLS/JA3 & HTTP/2 指纹请求封装
@@ -90,3 +92,25 @@ uv run python -m spider_lab.cases.w02_scrapy_curl_cffi.run --mode crawl --update
 - [x] **Day 1 & Day 2（源码解构）**：只读拆解定制 Scrapy 基类（`yczcjk.py`）、双层去重器（`RFPDupeFilter` / `AttachFilter`）、管道（`MongoPipeline` / `MongoAttachPipe`）、代理/异常中间件与信号监控扩展，沉淀脱敏笔记与全景 Mermaid 数据流图至 `docs/notes/w02_scrapy_architecture.md`。
 - [x] **Day 3（引擎原理与环境隔离）**：走读 `engine.py` / `downloader/middleware.py` 洋葱模型与 `deferred_from_coro` 协程桥接机制，在隔离 `.venv` 完成 `uv add scrapy`（Scrapy 2.20.0）双轨零污染验收。
 - [x] **周末实战（Scrapy + `curl_cffi` 异步中间件）**：完成 `CurlCffiDownloaderMiddleware` 与 `CrawlRecordJsonlPipeline`，实测验证 Chrome TLS/HTTP2 指纹切换与 SSR1 30 条去重落盘，通过 `uv run pytest`（8/8）与 `uv run ruff check .`，并补齐「三分钟唤醒卡片」（见 `src/spider_lab/cases/w02_scrapy_curl_cffi/README.md`）。
+
+---
+
+## 五、 第 3 周（W3）快速启动与打卡指南
+
+### 1. 一键运行补环境对抗测试与 Hook 武器库自测
+```powershell
+# 1. 运行 env_proxy.js v2 自动化对抗测试（Node 20+ 内置 node:test）
+npm --prefix sign_service test
+
+# 2. 运行 12 项高仿真风控检测试炼场
+node sign_service/sandbox/demo_env_proxy.js
+
+# 3. 校验标准化浏览器 Hook 武器库（Day 1~3）
+node tools/browser_hooks/verify_day1_anti_debugger.js
+node tools/browser_hooks/verify_day2_cookie_network.js
+node tools/browser_hooks/verify_day3_json_crypto.js
+```
+
+### 2. 本周任务打卡（已完成 ✅ · 2026-12-14 · 第一阶段 W1–W3 收官）
+- [x] **Day 1–Day 3（标准化浏览器 Hook 武器库）**：完成 `tools/browser_hooks/` 下过无限 `debugger`、Cookie/XHR/Fetch、JSON/Base64/Storage 三套零依赖链式隐身 Hook 及油猴 `@require file:///` 统一入口，沉淀原理笔记与 DevTools Logpoint 无感插桩速查至 `docs/notes/w03_browser_hooks.md`。
+- [x] **周末实战（`env_proxy.js` v2 重构与对抗测试）**：完成 `WeakMap` 双向恒等代理、原型链全陷阱与返回值递归监控、`Illegal invocation` 兜底、Proxy 不变量守卫、零 Symbol `toString` 隐身工厂（`makeNativeFunction` / `protectGetter`）与结构化缺失报告导出；通过 13 组 `node:test` 单测与 12 项风控试炼场，并补齐「三分钟唤醒卡片」（见 `sign_service/sandbox/README.md`）。

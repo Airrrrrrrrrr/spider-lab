@@ -1,122 +1,223 @@
 /**
- * W1 轻量热身：env_proxy.js 补环境沙箱体验实验
+ * W3 升级版补环境对抗试炼场：env_proxy.js v2（12 项高仿真风控检测）
  *
  * 运行命令（在 D:\spider 根目录执行）：
  *   node sign_service/sandbox/demo_env_proxy.js
  *
- * 实验目标：
- *   1. 观察 watchEnv 如何用 Proxy 自动吐出 [GET] / [MISSING!] / [SET] 轨迹；
- *   2. 观察 protectToString 如何用 Symbol 伪装 [native code]，并实现 Function.prototype.toString 自保护；
- *   3. 动手修复下方 3 处 TODO，让模拟风控检测从 3/6 变成 6/6 全部通过！
+ * 相比 W1 热身版（6 项基础检查），本试炼场升级至 12 项贴近瑞数 / 小红书 / 抖音 JSVMP 的真实对抗检测：
+ *   1~4. 基础指纹与原型链（Navigator / Document 原型属性 + instanceof + constructor）
+ *   5~6. WeakMap 引用恒等性（window.self === window / window.top === window / 重复读取一致性）
+ *   7~9. 深度反侦察（toString 伪装 + Proxy 穿透 + 零 Symbol 痕迹 + 原生方法无 .prototype 不可 new）
+ *  10~12. 复杂宿主行为（Map/Date 内部槽免 Illegal invocation + 不可配置属性不变量 + Canvas 返回值递归追踪）
  */
 
 'use strict';
 
-const { watchEnv, protectToString } = require('./env_proxy');
+const {
+  createEnvWatcher,
+  makeNativeFunction,
+  protectGetter,
+} = require('./env_proxy');
 
 // =========================================================
-// 第一部分：构造伪造浏览器环境（你的“补环境工作台”）
+// 第一部分：按真实浏览器原型链搭建微型宿主骨架
 // =========================================================
+class Navigator {}
+protectGetter(Navigator.prototype, 'userAgent', function () {
+  return 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
+});
+protectGetter(Navigator.prototype, 'webdriver', function () {
+  return false;
+});
+protectGetter(Navigator.prototype, 'plugins', function () {
+  return [{ name: 'Chrome PDF Plugin' }, { name: 'Chromium PDF Plugin' }];
+});
+
+class Document {}
+let cookieStore = 'session_id=demo_123';
+protectGetter(
+  Document.prototype,
+  'cookie',
+  function () {
+    return cookieStore;
+  },
+  function (v) {
+    cookieStore = String(v);
+  }
+);
+Document.prototype.createElement = makeNativeFunction('createElement', 1, function (tag) {
+  const upper = String(tag).toUpperCase();
+  return {
+    tagName: upper,
+    getContext: makeNativeFunction('getContext', 1, function (ctxType) {
+      if (ctxType === '2d') {
+        return {
+          fillText: makeNativeFunction('fillText', 3, () => undefined),
+          canvas: { toDataURL: makeNativeFunction('toDataURL', 0, () => 'data:image/png;base64,demo') },
+        };
+      }
+      return null;
+    }),
+  };
+});
+
 const rawWindow = {
-  navigator: {
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0',
-    webdriver: false,
-    plugins: [0]
+  Navigator,
+  Document,
+  navigator: new Navigator(),
+  document: new Document(),
+  screen: {
+    width: 1920,
+    height: 1080,
+    colorDepth: 24,
   },
-  screen:{
-      width: 1024,
-      length: 1440
-  },
-  document: {
-    cookie: 'session_id=demo_123',
-    createElement: protectToString(function createElement(tag) {
-      return { tagName: String(tag).toUpperCase() };
-    }, 'createElement'),
-  },
-  // 对照组示例：已经用 protectToString 伪装成浏览器原生函数
-  atob: protectToString(function atob(b64) {
-    return Buffer.from(b64, 'base64').toString('utf8');
-  }, 'atob'),
+  atob: makeNativeFunction('atob', 1, (b64) => Buffer.from(b64, 'base64').toString('utf8')),
+  _sessionCache: new Map([['seed', 'ok']]),
+  _bootTime: new Date(1733020800000),
 };
 
-// 给环境套上监控代理（实战噪音大时，可把 onlyMissing 改为 true 只盯缺失属性）
-const proxyWindow = watchEnv(rawWindow, 'window', { onlyMissing: true });
+// 模拟真实浏览器的全局循环引用与不可配置只读常量
+rawWindow.window = rawWindow;
+rawWindow.self = rawWindow;
+rawWindow.top = rawWindow;
+Object.defineProperty(rawWindow, 'ORIGIN_META', {
+  value: Object.freeze({ host: 'demo.spiderlab.local' }),
+  writable: false,
+  configurable: false,
+  enumerable: true,
+});
+
+// 挂载 v2 审计监控代理
+const watcher = createEnvWatcher(rawWindow, 'window', {
+  onlyMissing: true,
+  dedupe: true,
+  ignoreProps: ['prototype'],
+});
+const proxyWindow = watcher.proxy;
 
 // =========================================================
-// 第二部分：模拟网页风控脚本的环境检测逻辑（无需修改）
+// 第二部分：12 项高仿真风控检测脚本
 // =========================================================
-function mockAntiBotCheck(win) {
+function runAntiBotSuite(win) {
   const results = [];
   const nav = win.navigator;
   const doc = win.document;
 
-  // 检查 1 & 2：基础 navigator 指纹（已补齐）
   results.push({
-    name: '1. navigator.userAgent 包含 Chrome',
-    pass: typeof nav.userAgent === 'string' && nav.userAgent.includes('Chrome'),
-  });
-  results.push({
-    name: '2. navigator.webdriver 为 false',
-    pass: nav.webdriver === false,
-  });
-
-  // 检查 3 & 4：深度环境探测（未补齐，触发 [MISSING!] 报警）
-  results.push({
-    name: '3. navigator.plugins 非空',
-    pass: Array.isArray(nav.plugins) && nav.plugins.length > 0,
-  });
-  results.push({
-    name: '4. screen.width >= 1024',
-    pass: Boolean(win.screen && win.screen.width >= 1024),
-  });
-
-  // 检查 5：检测补出来的函数是不是“假原生函数”
-  const createElStr = doc.createElement.toString();
-  const createElWorks = doc.createElement('div')?.tagName === 'DIV';
-  results.push({
-    name: '5. document.createElement 伪装为 [native code]',
-    pass: createElWorks && /\[native code\]/.test(createElStr),
-    detail: createElStr.replace(/\s+/g, ' ').slice(0, 65),
-  });
-
-  // 检查 6：对照组 —— protectToString 与 Function.prototype.toString 自保护
-  const atobStr = win.atob.toString();
-  const toStringSelf = Function.prototype.toString.toString();
-  results.push({
-    name: '6. atob 与 Function.prototype.toString 自保护',
+    name: '1. Navigator 原型属性（userAgent / webdriver / plugins）',
     pass:
-      win.atob('aGVsbG8=') === 'hello' &&
-      atobStr === 'function atob() { [native code] }' &&
-      toStringSelf === 'function toString() { [native code] }',
-    detail: `atob => ${atobStr} | toString => ${toStringSelf}`,
+      typeof nav.userAgent === 'string' &&
+      nav.userAgent.includes('Chrome') &&
+      nav.webdriver === false &&
+      Array.isArray(nav.plugins) &&
+      nav.plugins.length > 0,
   });
 
-  // 模拟风控往 window 写状态标记（触发 [SET] 日志）
+  results.push({
+    name: '2. 屏幕指纹（screen.width / height）',
+    pass: Boolean(win.screen && win.screen.width >= 1024 && win.screen.height >= 768),
+  });
+
+  results.push({
+    name: '3. 原型链身份（instanceof 与 constructor 一致）',
+    pass:
+      nav instanceof win.Navigator &&
+      doc instanceof win.Document &&
+      nav.constructor === Navigator &&
+      doc.constructor === Document,
+  });
+
+  const cookieDesc = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
+  results.push({
+    name: '4. Document.prototype.cookie 描述符对齐 Chrome 原生特征',
+    pass:
+      Boolean(cookieDesc) &&
+      cookieDesc.get.toString() === 'function get cookie() { [native code] }' &&
+      cookieDesc.set.toString() === 'function set cookie() { [native code] }' &&
+      !('prototype' in cookieDesc.get),
+  });
+
+  results.push({
+    name: '5. WeakMap 双向缓存：window.self === window.top === window',
+    pass: win.self === win && win.window === win && win.self.top === win,
+  });
+
+  results.push({
+    name: '6. 重复访问同一子对象引用恒等（win.navigator === win.navigator）',
+    pass: win.navigator === nav && win.document === doc,
+  });
+
+  results.push({
+    name: '7. Proxy 穿透伪装：createElement / atob 与 toString 自检',
+    pass:
+      doc.createElement.toString() === 'function createElement() { [native code] }' &&
+      win.atob.toString() === 'function atob() { [native code] }' &&
+      win.atob('aGVsbG8=') === 'hello' &&
+      Function.prototype.toString.toString() === 'function toString() { [native code] }',
+  });
+
+  results.push({
+    name: '8. 零 Symbol 痕迹反侦察（Object.getOwnPropertySymbols 全空）',
+    pass:
+      Object.getOwnPropertySymbols(doc.createElement).length === 0 &&
+      Object.getOwnPropertySymbols(win.atob).length === 0 &&
+      Object.getOwnPropertySymbols(Function.prototype.toString).length === 0,
+  });
+
+  let atobConstructThrew = false;
+  try {
+    // 真实浏览器原生方法不可 new
+    // eslint-disable-next-line no-new
+    new win.atob('aGVsbG8=');
+  } catch (err) {
+    atobConstructThrew = err instanceof TypeError;
+  }
+  results.push({
+    name: '9. 原生方法无 .prototype 且不可被 new 构造',
+    pass: !('prototype' in win.atob) && !('prototype' in Function.prototype.toString) && atobConstructThrew,
+  });
+
+  results.push({
+    name: '10. 原生内部槽对象（Map / Date）免 Illegal invocation',
+    pass: win._sessionCache.get('seed') === 'ok' && win._bootTime.getTime() === 1733020800000,
+  });
+
+  results.push({
+    name: '11. 不可配置只读属性遵守 Proxy 不变量（不崩溃）',
+    pass: win.ORIGIN_META.host === 'demo.spiderlab.local',
+  });
+
+  const canvas = doc.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillText('spider-lab', 10, 10);
+  const dataUrl = ctx.canvas.toDataURL();
+  results.push({
+    name: '12. Canvas 返回值链式调用正常且全程纳入递归监控',
+    pass: canvas.tagName === 'CANVAS' && dataUrl.startsWith('data:image/png;base64,'),
+  });
+
+  // 演示：风控写入状态 + 触发一次故意探测（看看缺失报告能否精准抓到）
   win._anti_bot_done = true;
 
   return results;
 }
 
 // =========================================================
-// 第三部分：运行并输出检测报告
+// 第三部分：运行、打印检测结果与结构化审计摘要
 // =========================================================
-console.log('=== [1] Proxy 环境访问轨迹日志 ===');
-const checks = mockAntiBotCheck(proxyWindow);
+console.log('=== [1] Proxy v2 环境缺失告警日志（onlyMissing: true） ===');
+const checks = runAntiBotSuite(proxyWindow);
 
-console.log('\n=== [2] 模拟风控检测报告 ===');
+console.log('\n=== [2] 12 项高仿真风控试炼场报告 ===');
 let passed = 0;
 for (const item of checks) {
   if (item.pass) passed += 1;
-  const icon = item.pass ? '✅' : '❌';
-  console.log(`${icon} ${item.name}`);
-  if (item.detail) {
-    console.log(`   ↳ 实测返回值: ${item.detail}`);
-  }
+  console.log(`${item.pass ? '✅' : '❌'} ${item.name}`);
 }
 
 console.log(`\n总计通过: ${passed} / ${checks.length}`);
-if (passed === checks.length) {
-  console.log('🎉 全部通过！成功骗过模拟风控检测！');
-} else {
-  console.log('⚠️ 被风控识别为补环境！请对照上面的 [MISSING!] 和实测返回值，修补代码中的 TODO 1~3 后再跑一次。');
+watcher.printReport();
+
+if (passed !== checks.length) {
+  process.exitCode = 1;
 }

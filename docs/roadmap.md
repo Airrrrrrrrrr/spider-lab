@@ -66,9 +66,9 @@ flowchart TD
 - [x] **W2（已完成 ✅ · 2026-11-30）：解构定制版 Scrapy 源码 + 原生异步中间件改造**
   - *平日微任务（已完成 ✅）*：逐模块拆读定制版 Scrapy 基类（`yczcjk.py`）、双层去重器（`RFPDupeFilter` / `AttachFilter`）、管道（`MongoPipeline` / `MongoAttachPipe`）、代理与异常中间件、信号监控扩展及引擎异步调度主干，绘制全景 Mermaid 数据流架构图（见 `docs/notes/w02_scrapy_architecture.md`），并在隔离 `.venv` 完成 `uv add scrapy`（Scrapy 2.20.0）双轨零污染验收。
   - *周末实战（已完成 ✅）*：在 `src/spider_lab/cases/w02_scrapy_curl_cffi/` 基于原生 Scrapy 2.20（`AsyncioSelectorReactor`）实现复用 `AsyncSession` 连接池的 `CurlCffiDownloaderMiddleware` 与 `CrawlRecordJsonlPipeline`，跑通 TLS/HTTP2 指纹对照实验（默认 HTTP/1.1 → Chrome H2 `JA4`/`Akamai`）与 SSR1 全量/增量采集落盘闭环，补齐离线单元测试（`tests/test_w02_curl_cffi_middleware.py`）与「三分钟唤醒卡片」。
-- [ ] **W3：标准化浏览器 Hook 武器库与 `env_proxy.js` 重构**
-  - *平日微任务*：整理过无限 `debugger`、Cookie/Header/JSON Hook 标准油猴/Snippets 脚本。
-  - *周末实战*：升级 `sign_service/sandbox/env_proxy.js`，实现支持原型链递归监控、属性噪音过滤与 `Function.prototype.toString` Symbol 保护的通用补环境底座。
+- [x] **W3（已完成 ✅ · 2026-12-14）：标准化浏览器 Hook 武器库与 `env_proxy.js` 重构**
+  - *平日微任务（已完成 ✅）*：在 `tools/browser_hooks/` 沉淀过无限 `debugger`（`01_anti_debugger.js`）、Cookie/XHR/Fetch 网络层（`02_cookie_network_hook.js`）、JSON/编码/Storage 数据层（`03_json_crypto_hook.js`）三套零依赖、三层 `WeakMap` 链式隐身 Hook 及油猴 `@require file:///` 热加载入口（`tampermonkey_loader.user.js`），沉淀 `docs/notes/w03_browser_hooks.md` 与 DevTools Logpoint 无感插桩速查。
+  - *周末实战（已完成 ✅）*：将 `sign_service/sandbox/env_proxy.js` 升级重构至 v2，实现 `WeakMap` 双向恒等代理（`self === window`）、原型链全陷阱与返回值递归监控、原生内部槽 `Illegal invocation` 兜底、Proxy 不变量守卫、私有 `WeakMap` 零 Symbol `toString` 隐身（`makeNativeFunction` / `protectGetter`）及结构化缺失报告导出；补齐 `sign_service/tests/env_proxy.test.js`（`node:test`）、12 项高仿真风控试炼场（`demo_env_proxy.js`）与「三分钟唤醒卡片」（`sign_service/sandbox/README.md`）。
 
 ### 第二阶段（W4–W8）：Web 逆向体系化深潜
 - [ ] **W4–W5：Babel AST 反混淆 CLI 工具开发**（完成字符串大数组还原、花指令内联、`switch` 控制流平坦化还原）。
